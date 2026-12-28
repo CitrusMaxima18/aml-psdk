@@ -2,6 +2,7 @@
 #include <mod/logger.h>
 #include <mod/config.h>
 #include <aml-psdk/game_sa/base/Timer.h>
+#include <aml-psdk/game_sa/entity/PlayerPed.h>
 #include <cmath>
 #include <cstring>
 #include <algorithm>
@@ -24,6 +25,7 @@ static bool  g_Dirty[GRID][GRID];
 static int   g_DirtyList[8192];
 static int   g_DirtyCount = 0;
 static Vec3  g_Center{0,0,0};
+static Vec3 g_LastPos{0,0,0};
 static bool  g_Init = false;
 static unsigned int g_LastLog = 0;
 
@@ -190,13 +192,27 @@ DECL_HOOKv(CTimer__Update)
     if(!g_Init) ResetSnow();
     UpdateRefill(1.0f/60.0f);
 
-    unsigned int now=CTimer::m_snTimeInMilliseconds;
-    if(now-g_LastLog>5000)
+    CPlayerPed* ped = FindPlayerPed(-1);
+    if(ped)
     {
-        g_LastLog=now;
-        StampLine(g_Center,{g_Center.x+2.0f,g_Center.y,g_Center.z},0.28f,0.9f);
-        logger->Info("SnowTrails alive, dirty=%d center=%f",
-                     g_DirtyCount,g_Height[GRID/2][GRID/2]);
+        CVector p = ped->GetPosition();
+        Vec3 pos{p.x, p.y, p.z};
+        if(fabsf(pos.x-g_Center.x)>100.0f || fabsf(pos.y-g_Center.y)>100.0f)
+        {
+            g_Center = pos;
+            ResetSnow();
+            g_LastPos = pos;
+        }
+        FollowPlayer(pos);
+        StampLine(g_LastPos, pos, 0.28f, 0.06f);
+        g_LastPos = pos;
+
+        unsigned int now=CTimer::m_snTimeInMilliseconds;
+        if(now-g_LastLog>5000)
+        {
+            g_LastLog=now;
+            logger->Info("CJ %.1f %.1f %.1f dirty=%d", p.x, p.y, p.z, g_DirtyCount);
+        }
     }
 }
 
