@@ -1,0 +1,30 @@
+name: Build SnowTrails
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android NDK r24
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r24
+          add-to-path: true
+
+      - name: Build .so
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j$(nproc)
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnowTrails-so
+          path: libs/**/*.so
+          if-no-files-found: warn
