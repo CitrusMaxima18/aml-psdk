@@ -7,7 +7,9 @@
 #include <cstring>
 #include <algorithm>
 #include <vector>
-
+#include <aml-psdk/game_sa/Events.h>
+#include <aml-psdk/renderware/RwRender.h>
+#include <aml-psdk/gta_base/DrawVertices.h>
 MYMODCFG(com.citrus.snowtrails, SnowTrails Android, 0.2, CitrusMaxima18)
 NEEDGAME(com.rockstargames.gtasa)
 
@@ -215,10 +217,43 @@ DECL_HOOKv(CTimer__Update)
         }
     }
 }
-
+static RwIm3DVertex g_Verts[GRID*GRID*6];
+void DrawSnow()
+{
+    int n=0;
+    float cell=(RADIUS*2.0f)/GRID;
+    for(int iy=0;iy<GRID;iy++) for(int ix=0;ix<GRID;ix++)
+    {
+        if(!g_Dirty[iy][ix]) continue;
+        float d=1.0f-g_Height[iy][ix];
+        if(d<0.01f) continue;
+        float x0=g_Center.x-RADIUS+ix*cell;
+        float y0=g_Center.y-RADIUS+iy*cell;
+        float z=g_Center.z+0.02f-d*0.05f;
+        unsigned char s=(unsigned char)(215-d*120);
+        float px[4]={x0,x0+cell,x0+cell,x0};
+        float py[4]={y0,y0,y0+cell,y0+cell};
+        int idx[6]={0,1,2,0,2,3};
+        for(int k=0;k<6;k++)
+        {
+            RwIm3DVertex& v=g_Verts[n++];
+            v.x=px[idx[k]]; v.y=py[idx[k]]; v.z=z;
+            v.r=s; v.g=s; v.b=255; v.a=190;
+        }
+    }
+    if(!n) return;
+    RwRenderStateSet(rwRENDERSTATETEXTURERASTER,nullptr);
+    RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE,(void*)1);
+    if(RwIm3DTransform(g_Verts,n,nullptr,rwIM3D_VERTEXXYZ|rwIM3D_VERTEXRGBA))
+    {
+        RwIm3DRenderPrimitive(rwPRIMTYPETRILIST);
+        RwIm3DEnd();
+    }
+}
 ON_MOD_LOAD()
 {
     logger->SetTag("SnowTrails");
     logger->Info("SnowTrails 0.2 loaded, grid=%d radius=%f",GRID,RADIUS);
     HOOK(CTimer__Update, CTimer::Update);
+    Events::drawingEvent += DrawSnow;
 }
