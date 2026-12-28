@@ -17,7 +17,13 @@ jobs:
         with:
           ndk-version: r24
           add-to-path: true
-
+          
+      - name: Ambil folder mod yang hilang
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git /tmp/aml
+          cp -r /tmp/aml/template_of_mod/mod ./mod
+          ls -la mod
+          
       - name: Build .so
         run: |
           ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j$(nproc)
